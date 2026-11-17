@@ -117,7 +117,7 @@ img { display: block; }
    no nudging, and the empty space under her stops making the shelf row taller
    than it looks. The cell is as wide as her head, so the gaps stay even. */
 .obj-doll { position: relative; aspect-ratio: auto; height: calc(var(--s) * 1.3 * 0.759);
-  transform: translateY(9px); /* the same step onto the board the other objects take */ }
+  transform: translateY(3px); /* most of the step onto the board the other objects take */ }
 .obj-doll iframe { position: absolute; top: 0; left: 0; width: 100%; height: 131.75%;
   border: 0; background: transparent; pointer-events: none; }
 

@@ -113,52 +113,6 @@
   <div class="warn" id="warn" role="dialog" aria-modal="true" aria-labelledby="warn-title" hidden>
     <div class="warn__dialog">
 
-      <div class="warn__eye">
-        <svg viewBox="0 0 420 170" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <defs>
-            <pattern id="ht1" width="9" height="9" patternUnits="userSpaceOnUse">
-              <circle cx="4.5" cy="4.5" r="1.25" fill="#000"></circle>
-            </pattern>
-            <pattern id="ht2" width="9" height="9" patternUnits="userSpaceOnUse">
-              <circle cx="4.5" cy="4.5" r="2.2" fill="#000"></circle>
-            </pattern>
-            <pattern id="ht3" width="9" height="9" patternUnits="userSpaceOnUse">
-              <circle cx="4.5" cy="4.5" r="3.3" fill="#000"></circle>
-            </pattern>
-            <!-- eye white: almond shape minus the iris -->
-            <mask id="warn-out">
-              <path d="M18 85 C110 10, 310 10, 402 85 C310 160, 110 160, 18 85 Z" fill="#fff"></path>
-              <circle cx="210" cy="85" r="53" fill="#000"></circle>
-            </mask>
-            <!-- iris interior -->
-            <clipPath id="warn-in">
-              <circle cx="210" cy="85" r="51"></circle>
-            </clipPath>
-          </defs>
-
-          <!-- halftone gradient across the eye white: dots coarsen toward the corners -->
-          <g mask="url(#warn-out)">
-            <rect x="0" y="0" width="420" height="170" fill="url(#ht1)"></rect>
-            <rect x="0" y="0" width="132" height="170" fill="url(#ht2)"></rect>
-            <rect x="288" y="0" width="132" height="170" fill="url(#ht2)"></rect>
-            <rect x="0" y="0" width="66" height="170" fill="url(#ht3)"></rect>
-            <rect x="354" y="0" width="66" height="170" fill="url(#ht3)"></rect>
-          </g>
-
-          <!-- iris + pupil -->
-          <g clip-path="url(#warn-in)">
-            <rect x="155" y="30" width="110" height="110" fill="url(#ht3)"></rect>
-            <circle cx="210" cy="85" r="23" fill="#000"></circle>
-            <circle cx="223" cy="71" r="7.5" fill="#fff"></circle>
-          </g>
-          <circle cx="210" cy="85" r="51" fill="none" stroke="#000" stroke-width="3"></circle>
-
-          <!-- lid outline -->
-          <path d="M18 85 C110 10, 310 10, 402 85 C310 160, 110 160, 18 85 Z"
-                fill="none" stroke="#000" stroke-width="3.5" stroke-linejoin="round"></path>
-        </svg>
-      </div>
-
       <div class="warn__body">
         <h1 id="warn-title">WARNING:</h1>
         <p>The contents of this page may trigger an irresistible urge to bookmark it, share it with your team, and contact me.</p>

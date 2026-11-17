@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ban Suleiman — Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="home">
+
+  <header class="site-header">
+    <div class="site-header__name">Ban Suleiman</div>
+    <div class="typewriter">
+      <div class="typewriter__inner">
+        <span id="typed"></span><span class="typewriter__caret"></span>
+      </div>
+    </div>
+    <button class="btn-outline" id="learn-more" aria-expanded="false" aria-controls="panel">Learn more</button>
+  </header>
+
+  <main class="shelves">
+
+    <!-- roll-down bio panel, opened by hover/click on "Learn more" -->
+    <div class="panel" id="panel">
+      <div class="panel__inner">
+        <p>
+          <b>Age:</b> 22 <b>Status:</b> Building cool things <b>Location:</b> New York City
+          <b>Qualities:</b> Observant, Imaginative, Detail-oriented, Fast learner, Loves solving impossible problems
+          <b>Interests:</b> Deconstructed fashion, Art, Creative coding, People watching, Learning songs by ear, Indie films, Writing.
+        </p>
+      </div>
+    </div>
+
+    <section class="shelf shelf--1">
+      <div class="shelf__items">
+        <div class="shelf__cell">
+          <a class="obj-square obj-shadow obj-4" href="project-1.html" style="display:block">
+            <img src="assets/slot-obj-4.png" alt="aza — botanical body oil">
+          </a>
+        </div>
+
+        <div class="shelf__cell">
+          <a class="browser obj-shadow" href="project-2.html" style="display:block">
+            <svg class="cursor" viewBox="0 0 24 24" width="60" height="60" aria-hidden="true">
+              <path d="M4 2 L4 19 L9 14.5 L12.2 21.5 L15 20.2 L11.8 13.3 L18.5 13 Z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"></path>
+            </svg>
+            <div class="browser__chrome">
+              <div class="browser__bar">
+                <div class="browser__lights">
+                  <span style="background:#ff5f57"></span>
+                  <span style="background:#febc2e"></span>
+                  <span style="background:#28c840"></span>
+                </div>
+                <div class="browser__url">bansnotes.com</div>
+              </div>
+              <div class="browser__shot"><img src="assets/field-notes.png" alt="Field Notes"></div>
+            </div>
+          </a>
+        </div>
+
+        <div class="shelf__cell">
+          <a class="obj-square obj-shadow obj-speaker" href="project-3.html" style="display:block">
+            <img src="assets/speaker-blue.png" alt="Blue horn speaker">
+          </a>
+        </div>
+      </div>
+      <div class="shelf__board">
+        <div class="shelf__top"></div>
+        <div class="shelf__face"></div>
+      </div>
+    </section>
+
+    <section class="shelf shelf--2">
+      <div class="shelf__items">
+        <div class="shelf__cell">
+          <a class="obj-square obj-shadow obj-lift" href="project-4.html" style="display:block">
+            <img src="assets/tile3%20copy.jpg" alt="Project 04" style="object-fit:cover">
+          </a>
+        </div>
+
+        <div class="shelf__cell">
+          <a class="obj-square obj-shadow" href="project-5.html" style="position:relative; display:block;">
+            <img src="assets/project5-labels-two.png" alt="Maktub patches"
+                 style="position:absolute; bottom:-8px; left:50%; transform:translateX(-50%); width:min(230px,117%); height:auto;">
+          </a>
+        </div>
+
+        <div class="shelf__cell">
+          <a class="obj-square obj-shadow" href="project-6.html" style="position:relative; display:block;">
+            <img src="assets/chair-project6.png" alt="Burl wood chair"
+                 style="position:absolute; bottom:-8px; left:50%; transform:translateX(-50%); width:min(238px,121%); height:auto;">
+          </a>
+        </div>
+      </div>
+      <div class="shelf__board">
+        <div class="shelf__top"></div>
+        <div class="shelf__face"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- entrance warning dialog (Win98) — shown ~3s after load, once per session -->
+  <div class="warn" id="warn" role="dialog" aria-modal="true" aria-labelledby="warn-title" hidden>
+    <div class="warn__dialog">
+
+      <div class="warn__eye">
+        <svg viewBox="0 0 420 170" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <pattern id="ht1" width="9" height="9" patternUnits="userSpaceOnUse">
+              <circle cx="4.5" cy="4.5" r="1.25" fill="#000"></circle>
+            </pattern>
+            <pattern id="ht2" width="9" height="9" patternUnits="userSpaceOnUse">
+              <circle cx="4.5" cy="4.5" r="2.2" fill="#000"></circle>
+            </pattern>
+            <pattern id="ht3" width="9" height="9" patternUnits="userSpaceOnUse">
+              <circle cx="4.5" cy="4.5" r="3.3" fill="#000"></circle>
+            </pattern>
+            <!-- eye white: almond shape minus the iris -->
+            <mask id="warn-out">
+              <path d="M18 85 C110 10, 310 10, 402 85 C310 160, 110 160, 18 85 Z" fill="#fff"></path>
+              <circle cx="210" cy="85" r="53" fill="#000"></circle>
+            </mask>
+            <!-- iris interior -->
+            <clipPath id="warn-in">
+              <circle cx="210" cy="85" r="51"></circle>
+            </clipPath>
+          </defs>
+
+          <!-- halftone gradient across the eye white: dots coarsen toward the corners -->
+          <g mask="url(#warn-out)">
+            <rect x="0" y="0" width="420" height="170" fill="url(#ht1)"></rect>
+            <rect x="0" y="0" width="132" height="170" fill="url(#ht2)"></rect>
+            <rect x="288" y="0" width="132" height="170" fill="url(#ht2)"></rect>
+            <rect x="0" y="0" width="66" height="170" fill="url(#ht3)"></rect>
+            <rect x="354" y="0" width="66" height="170" fill="url(#ht3)"></rect>
+          </g>
+
+          <!-- iris + pupil -->
+          <g clip-path="url(#warn-in)">
+            <rect x="155" y="30" width="110" height="110" fill="url(#ht3)"></rect>
+            <circle cx="210" cy="85" r="23" fill="#000"></circle>
+            <circle cx="223" cy="71" r="7.5" fill="#fff"></circle>
+          </g>
+          <circle cx="210" cy="85" r="51" fill="none" stroke="#000" stroke-width="3"></circle>
+
+          <!-- lid outline -->
+          <path d="M18 85 C110 10, 310 10, 402 85 C310 160, 110 160, 18 85 Z"
+                fill="none" stroke="#000" stroke-width="3.5" stroke-linejoin="round"></path>
+        </svg>
+      </div>
+
+      <div class="warn__body">
+        <h1 id="warn-title">WARNING:</h1>
+        <p>The contents of this page may trigger an irresistible urge to bookmark it, share it with your team, and contact me.</p>
+        <p>Side effects include sudden bursts of inspiration as well as curiosity about what else I can build.</p>
+        <div class="warn__actions">
+          <button class="warn__primary" type="button" data-close>Worth it</button>
+          <button class="warn__ghost" type="button" data-close>Understood</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+</div>
+<script src="main.js"></script>
+</body>
+</html>

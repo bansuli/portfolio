@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thought Tiles — Ban Suleiman</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .p4-wrap {
+    padding: 0 clamp(18px,6vw,90px) 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 48px;
+  }
+  .p4-screen {
+    width: 100%;
+    max-width: 1100px;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.18);
+    aspect-ratio: 16/10;
+    position: relative;
+  }
+  .p4-screen iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+  }
+  .p4-link {
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    opacity: 0.55;
+    text-decoration: none;
+    transition: opacity .15s;
+  }
+  .p4-link:hover { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="project" style="background:#fcf4c2">
+  <a class="back" href="/" aria-label="Back to portfolio"><svg viewBox="0 0 76 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M75 12H2" vector-effect="non-scaling-stroke"/><path d="M13 3 2 12l11 9" vector-effect="non-scaling-stroke"/></svg></a>
+
+  <div class="project__intro">
+    <p>Thought Tiles is a digital space for collecting and exploring ideas through a visual, tile-based interface. I designed and built the website from concept to launch, including its visual identity, interactions, and overall user experience.</p>
+  </div>
+
+  <div class="p4-wrap">
+    <div class="p4-screen">
+      <iframe src="https://mythoughttiles.com" title="Thought Tiles"></iframe>
+    </div>
+    <a class="p4-link" href="https://mythoughttiles.com" target="_blank" rel="noopener">mythoughttiles.com ↗</a>
+  </div>
+</div>
+</body>
+</html>

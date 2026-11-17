@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maktub — Ban Suleiman</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .book-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(18px, 3vh, 34px);
+    padding: clamp(28px, 6vh, 72px) clamp(16px, 5vw, 80px);
+  }
+
+  .book {
+    position: relative;
+    /* cap by width AND height so the 4:3 leaf never overflows the viewport */
+    width: min(88vw, 1320px, calc(76vh * 5 / 4));
+    aspect-ratio: 5 / 4;
+    perspective: 2800px;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.28);
+  }
+
+  /* the two flat halves of the spread currently on view */
+  .pg {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: 50%;
+    background-color: #fff;
+    background-repeat: no-repeat;
+    background-size: 200% 100%;
+  }
+  .pg--left  { left: 0;  background-position: 0 50%; }
+  .pg--right { right: 0; background-position: 100% 50%; }
+
+  /* the leaf that actually turns */
+  .flip {
+    position: absolute;
+    top: 0;
+    width: 50%;
+    height: 100%;
+    transform-style: preserve-3d;
+    z-index: 5;
+    display: none;
+  }
+  .flip.is-on { display: block; }
+  .flip.fwd { left: 50%; transform-origin: left center; }
+  .flip.bwd { left: 0;   transform-origin: right center; }
+
+  .flip__face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    background-color: #fff;
+    background-repeat: no-repeat;
+    background-size: 200% 100%;
+  }
+  .flip__back { transform: rotateY(180deg); }
+
+  /* paper shading that deepens as the leaf lifts */
+  .flip__face::after {
+    content: '';
+    position: absolute; inset: 0;
+    opacity: 0;
+    transition: opacity .7s ease;
+    pointer-events: none;
+  }
+  .flip__front::after { background: linear-gradient(to left,  rgba(0,0,0,.55), transparent 62%); }
+  .flip__back::after  { background: linear-gradient(to right, rgba(0,0,0,.55), transparent 62%); }
+  .book.turning .flip__face::after { opacity: 1; }
+
+  /* the gutter */
+  .spine {
+    position: absolute;
+    top: 0; left: 50%;
+    width: 26px; height: 100%;
+    transform: translateX(-50%);
+    z-index: 4;
+    pointer-events: none;
+    background: linear-gradient(to right,
+      rgba(0,0,0,0) 0%, rgba(0,0,0,.09) 42%, rgba(0,0,0,.14) 50%,
+      rgba(0,0,0,.09) 58%, rgba(0,0,0,0) 100%);
+  }
+
+  /* click zones */
+  .turn {
+    position: absolute; top: 0; height: 100%; width: 50%;
+    z-index: 6; border: none; background: none; padding: 0;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .turn--prev { left: 0;  cursor: w-resize; }
+  .turn--next { right: 0; cursor: e-resize; }
+  .turn:disabled { cursor: default; }
+
+  .book-bar {
+    display: flex; align-items: center; gap: 20px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+  }
+  .book-bar button {
+    background: none; border: none; cursor: pointer; padding: 0;
+    font: inherit; letter-spacing: 0.08em; color: var(--ink);
+  }
+  .book-bar button:hover:not(:disabled) { opacity: .45; }
+  .book-bar button:disabled { opacity: .22; cursor: default; }
+  #count { color: #9a958c; min-width: 62px; text-align: center; }
+
+  @media (max-width: 700px) {
+    .book { width: min(94vw, calc(62vh * 5 / 4)); }
+  }
+</style>
+</head>
+<body>
+<div class="project" style="background:#e9e6e0">
+  <a class="back" href="/" aria-label="Back to portfolio"><svg viewBox="0 0 76 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M75 12H2" vector-effect="non-scaling-stroke"/><path d="M13 3 2 12l11 9" vector-effect="non-scaling-stroke"/></svg></a>
+
+  <div class="project__intro">
+    <p>Maktüb is a concept for a fashion brand drawn from Middle Eastern culture: its textiles and craft, and the ordinary views of a day in Amman. The name means <i>it is written</i>. The collection studies work in coin-work, rug pattern, and calligraphy running into graffiti. The dinners, bar nights and desert festival around them are brand activations, a way to build the world the label lives in and the community it is made for.</p>
+  </div>
+
+  <div class="book-page">
+  <div class="book" id="book">
+    <div class="pg pg--left"  id="pgL"></div>
+    <div class="pg pg--right" id="pgR"></div>
+
+    <div class="flip" id="flip">
+      <div class="flip__face flip__front" id="flipFront"></div>
+      <div class="flip__face flip__back"  id="flipBack"></div>
+    </div>
+
+    <div class="spine"></div>
+
+    <button class="turn turn--prev" id="zonePrev" aria-label="Previous spread"></button>
+    <button class="turn turn--next" id="zoneNext" aria-label="Next spread"></button>
+  </div>
+
+  <div class="book-bar">
+    <button id="prev">&lsaquo; PREV</button>
+    <span id="count"></span>
+    <button id="next">NEXT &rsaquo;</button>
+  </div>
+  </div>
+</div>
+
+<script>
+const SPREADS = [
+  'assets/6.png',   /* Beit Sitti x Maktub */
+  'assets/7.png',   /* Bar Maktub */
+  'assets/8.png',   /* Maktub Festival */
+  'assets/4.png',   /* rug-textile study */
+  'assets/3.png',   /* coin study */
+  'assets/5.png',   /* calligraphy + graffiti study */
+];
+const DURATION = 720;
+
+const book  = document.getElementById('book');
+const pgL   = document.getElementById('pgL');
+const pgR   = document.getElementById('pgR');
+const flip  = document.getElementById('flip');
+const front = document.getElementById('flipFront');
+const back  = document.getElementById('flipBack');
+const count = document.getElementById('count');
+const prevBtn = document.getElementById('prev');
+const nextBtn = document.getElementById('next');
+const zonePrev = document.getElementById('zonePrev');
+const zoneNext = document.getElementById('zoneNext');
+
+let current = 0;
+let turning = false;
+
+const url = i => `url("${SPREADS[i]}")`;
+
+function paint() {
+  pgL.style.backgroundImage = url(current);
+  pgR.style.backgroundImage = url(current);
+  count.textContent = `${current + 1} / ${SPREADS.length}`;
+  const atStart = current === 0, atEnd = current === SPREADS.length - 1;
+  prevBtn.disabled = zonePrev.disabled = atStart;
+  nextBtn.disabled = zoneNext.disabled = atEnd;
+}
+
+function turn(dir) {
+  const target = current + dir;
+  if (turning || target < 0 || target >= SPREADS.length) return;
+  turning = true;
+
+  const fwd = dir === 1;
+  flip.classList.remove('fwd', 'bwd');
+  flip.classList.add(fwd ? 'fwd' : 'bwd', 'is-on');
+
+  /* the leaf carries the half we're turning away from, and lands on the new one */
+  front.style.backgroundImage = url(current);
+  back.style.backgroundImage  = url(target);
+  front.style.backgroundPosition = fwd ? '100% 50%' : '0 50%';
+  back.style.backgroundPosition  = fwd ? '0 50%'    : '100% 50%';
+
+  /* reveal the incoming spread on the half the leaf is uncovering */
+  (fwd ? pgR : pgL).style.backgroundImage = url(target);
+
+  flip.style.transition = 'none';
+  flip.style.transform  = 'rotateY(0deg)';
+  flip.getBoundingClientRect();               /* flush */
+
+  requestAnimationFrame(() => {
+    book.classList.add('turning');
+    flip.style.transition = `transform ${DURATION}ms cubic-bezier(0.55,0,0.35,1)`;
+    flip.style.transform  = `rotateY(${fwd ? -180 : 180}deg)`;
+  });
+
+  setTimeout(() => {
+    current = target;
+    paint();
+    book.classList.remove('turning');
+    flip.classList.remove('is-on');
+    flip.style.transition = 'none';
+    flip.style.transform  = 'rotateY(0deg)';
+    turning = false;
+  }, DURATION);
+}
+
+nextBtn.addEventListener('click', () => turn(1));
+prevBtn.addEventListener('click', () => turn(-1));
+zoneNext.addEventListener('click', () => turn(1));
+zonePrev.addEventListener('click', () => turn(-1));
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') turn(1);
+  if (e.key === 'ArrowLeft')  turn(-1);
+});
+
+SPREADS.forEach(src => { const i = new Image(); i.src = src; });
+paint();
+</script>
+</body>
+</html>

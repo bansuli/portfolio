@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aza — Ban Suleiman</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* ---- aza page. Hairline rules and generous paper, no annotation labels.
+         Two interactive moments only — the bottle study and the moodboard. ---- */
+  .az { --paper: #E8E0D0; --ink: #1C1C17; --rule: rgba(28,28,23,0.18); }
+
+  /* hero: the artwork's own ground is flat #342F29, so the band is painted in
+     CSS and the file is never scaled past its native 1122px. Reads full-bleed,
+     stays sharp on wide displays. */
+  /* line-up beside the mark. Each sits in half the width, so the artwork is
+     never scaled past its native 1122px — it stays sharp on wide displays. */
+  .az-pair { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+  .az-pair img { display: block; width: 100%; height: auto; }
+  .az-pair__mark { padding: clamp(24px,6vw,96px); }
+  /* The file is tightly cropped and geometrically centred, but its ink mass sits
+     ~4.9% left of centre (the solid a/z against the final a's thin tail), so it
+     reads left-shifted. translateX(5%) lands it on its optical centre. */
+  .az-pair__mark img { width: 82%; margin: 0 auto; transform: translateX(5%); }
+
+  /* brand sticker — a small centred tile, deliberately much smaller than the
+     full-bleed plates so it reads as an applied piece */
+  .az-duo { display: flex; justify-content: center; align-items: center;
+    gap: clamp(18px,4vw,56px);
+    padding: clamp(56px,9vw,120px) clamp(18px,6vw,90px); }
+  .az-duo img { display: block; height: clamp(170px, 24vw, 280px); width: auto; }
+  @media (max-width: 560px) { .az-duo img { height: clamp(130px, 34vw, 200px); } }
+
+  /* bottle design pair: the carton is square, the stone study is 2:3 —
+     a shared 4/5 crop makes the two halves line up */
+  .az-bottles img { aspect-ratio: 4/5; object-fit: cover; }
+
+  /* the house note aligns to the numeral's baseline; here the text sits on the
+     numeral's vertical midpoint instead */
+  .az .note { align-items: center; }
+
+  @media (max-width: 760px) {
+    .az-pair { grid-template-columns: 1fr; }
+    .az-pair__mark { padding: clamp(40px,12vw,80px) clamp(40px,18vw,120px); }
+  }
+
+  /* ---- moodboard: one collage spread, carrying its own cream ground ---- */
+  /* opens the page. The collage's own ground was recoloured to the page
+     colour, so it sits flush — no band, no background needed here. */
+  .az-mood { padding: 0; }
+  .az-mood img { width: 100%; height: auto; display: block; }
+
+  /* ---- live waitlist ---- */
+  /* closes the page, so it carries the full bottom margin */
+  .az-site { padding: clamp(56px,9vw,110px) clamp(18px,6vw,90px) clamp(72px,11vw,140px); display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  .az-screen {
+    width: 100%; max-width: 1100px; aspect-ratio: 16/10; overflow: hidden;
+    background: #fff;
+    border-radius: 12px;                       /* matches Thought Tiles / the Field Notes mock */
+    box-shadow: 0 8px 40px rgba(0,0,0,0.18);
+  }
+  .az-screen iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .az-link {
+    font-family: var(--mono); font-size: 13px; letter-spacing: .04em;
+    color: var(--ink); opacity: .55; transition: opacity .15s;
+  }
+  .az-link:hover { opacity: 1; }
+
+  .az-end { padding: 40px clamp(18px,6vw,90px) 90px; border-top: 1px solid var(--rule); }
+</style>
+</head>
+<body>
+<div class="project az" style="background:#E8E0D0">
+  <a class="back" href="/" aria-label="Back to portfolio"><svg viewBox="0 0 76 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M75 12H2" vector-effect="non-scaling-stroke"/><path d="M13 3 2 12l11 9" vector-effect="non-scaling-stroke"/></svg></a>
+
+  <div class="project__intro">
+    <p>aza is a botanical body-care brand I built end to end — name, mark, label system, packaging, and the site it launches from. The work sits between a herbarium sheet and a product shelf: pressed-plant cyanotypes, a raw stone closure, and handwriting that reads like a note left on a bathroom counter.</p>
+  </div>
+
+  <div class="az-pair">
+    <img src="assets/aza/lineup.jpg" alt="aza product line-up">
+    <div class="az-pair__mark"><img src="assets/aza/wordmark.png" alt="aza wordmark"></div>
+  </div>
+
+  <div class="note">
+    <div class="note__num">Fig. 1</div>
+    <p>Product family and logo</p>
+  </div>
+
+  <div class="az-mood">
+    <img src="assets/aza/moodboard.jpg" alt="aza moodboard">
+  </div>
+
+  <div class="note">
+    <div class="note__num">Fig. 2</div>
+    <p>Moodboard</p>
+  </div>
+
+  <div class="az-duo">
+    <img src="assets/aza/brand-card.jpg" alt="aza — botanicals for the body and the soul">
+  </div>
+
+  <div class="note">
+    <div class="note__num">Fig. 3</div>
+    <p>Recognizable. It works as a sticker, a seal or a profile picture without redrawing anything</p>
+  </div>
+
+  <div class="split az-bottles">
+    <div><img class="bleed" src="assets/aza/box.jpg" alt="aza packaging box"></div>
+    <div><img class="bleed" src="assets/aza/stone-study.jpg" alt="Stone and glass bottle study"></div>
+  </div>
+
+  <div class="note">
+    <div class="note__num">Fig. 4</div>
+    <p>Packaging and form. The carton takes the cyanotype at full bleed so a shelf of them reads as a pressed-plant archive. The bottle begins as stone and glass treated as one object — a rough closure sitting straight on a soft, hand-blown body</p>
+  </div>
+
+  <!-- ---------- interactive: moodboard ---------- -->
+
+  <!-- ---------- live waitlist ---------- -->
+  <section class="az-site">
+    <div class="az-screen">
+      <iframe src="https://www.azabotanicals.com" aria-label="aza botanicals waitlist"></iframe>
+    </div>
+    <a class="az-link" href="https://www.azabotanicals.com" target="_blank" rel="noopener">azabotanicals.com ↗</a>
+  </section>
+
+</div>
+
+</body>
+</html>

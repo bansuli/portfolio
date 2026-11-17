@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music — Ban Suleiman</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* ---- fixed frame ----
+     the page is exactly one viewport tall and never scrolls: intro, stage
+     and bar divide the height between them, and the stage absorbs whatever
+     is left over. */
+  html, body { height: 100%; overflow: hidden; }
+  .project {
+    height: 100vh; height: 100dvh;   /* dvh keeps mobile browser chrome out of it */
+    min-height: 0;
+    display: flex; flex-direction: column;
+  }
+  /* house intro type — the line is two words, so it needs no cap here */
+  .project__intro { flex-shrink: 0; padding: 86px clamp(18px,6vw,90px) 24px; }
+
+  .music-page {
+    flex: 1;
+    min-height: 0;                   /* lets the stage shrink instead of overflowing */
+    display: flex;
+    flex-direction: column;
+    font-family: var(--mono);
+  }
+
+  .stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .v-item {
+    position: absolute;
+    top: 50%; left: 50%;
+    /* capped against the viewport height too, so a short window never
+       clips the record — the stage can't scroll to reveal it */
+    width: min(clamp(180px, 26vw, 360px), 42vh);
+    aspect-ratio: 1;
+    cursor: pointer;
+    will-change: transform, opacity;
+  }
+  .v-item[data-center="true"] { cursor: default; }
+
+  /* all items are real vinyl records; non-center ones are greyscale + dim */
+  .v-item .vinyl {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    animation: spin 7s linear infinite;
+    pointer-events: none;
+    filter: grayscale(1) brightness(0.65);
+    transition: filter 0.35s ease;
+    /* a record only turns while something is playing — the platter is
+       stopped until the needle drops */
+    animation-play-state: paused;
+  }
+  .music-page.is-playing .v-item .vinyl { animation-play-state: running; }
+  .v-item[data-center="true"] .vinyl {
+    filter: none;
+    animation-duration: 5s;
+  }
+
+  .bar {
+    padding: 20px clamp(20px, 5vw, 72px);
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    border-top: 1px solid #ebebeb;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  .nav { display: flex; align-items: center; gap: 16px; }
+  .nav button {
+    background: none; border: none; cursor: pointer;
+    font: inherit; font-size: 11px; letter-spacing: 0.08em;
+    color: var(--ink); padding: 0;
+  }
+  .nav button:hover { opacity: 0.4; }
+  .nav button:disabled { opacity: 0.2; cursor: default; }
+  #count { color: #bbb; }
+
+  /* ---- now playing ---- */
+  .bar { justify-content: space-between; gap: 20px; }
+  .now { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .play {
+    flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--ink); background: none; color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0; transition: background .18s, color .18s;
+  }
+  .play:hover { background: var(--ink); color: #fff; }
+  .play svg { width: 11px; height: 11px; display: block; }
+  .now__meta { min-width: 0; line-height: 1.5; }
+  .now__title  { letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now__artist { color: #bbb; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* the cover art sits on the label, like a real record */
+  .vinyl__label { background-size: cover; background-position: center; }
+
+  @media (max-width: 620px) {
+    .bar { flex-direction: column; align-items: stretch; gap: 14px; }
+    .nav { justify-content: flex-end; }
+    .now__meta { max-width: none; }
+  }
+</style>
+</head>
+<body>
+<div class="project" style="background:#fff">
+  <a class="back" href="/" aria-label="Back"><svg viewBox="0 0 76 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M75 12H2" vector-effect="non-scaling-stroke"/><path d="M13 3 2 12l11 9" vector-effect="non-scaling-stroke"/></svg></a>
+
+  <div class="project__intro">
+    <p>Just music</p>
+  </div>
+
+  <div class="music-page">
+  
+  <div class="stage" id="stage"></div>
+
+  <div class="bar">
+    <div class="now">
+      <button class="play" id="play" aria-label="Play">
+        <svg id="playIcon" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>
+      </button>
+      <div class="now__meta">
+        <div class="now__title"  id="trackTitle">&nbsp;</div>
+        <div class="now__artist" id="trackArtist">&nbsp;</div>
+      </div>
+    </div>
+    <div class="nav">
+      <button id="prev">&lsaquo; PREV</button>
+      <span id="count">1 / 1</span>
+      <button id="next">NEXT &rsaquo;</button>
+    </div>
+  </div>
+  </div>
+</div>
+
+<script>
+/* ---------------------------------------------------------------
+   The playlist. Cover art and the 30-second preview for each track
+   come from Apple's iTunes Search API, resolved once and baked in
+   here so the page makes no API calls at runtime.
+   Previews are 30s — full tracks would need a music licence.
+   --------------------------------------------------------------- */
+const RECORDS = [
+  {
+    "title": "The President Has a Sex Tape",
+    "artist": "K.Flay",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/51/76/9b/51769bcc-2ccd-25cb-c180-aa320cbf1218/00602557475104.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8d/76/a9/8d76a9aa-3b87-12c4-aef9-132f780695bf/mzaf_3558956193960080951.plus.aac.p.m4a"
+  },
+  {
+    "title": "He's My Man",
+    "artist": "Luvcat",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/7b/08/47/7b084783-ac8b-0305-2682-3d663c4aea6f/198846272771.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/dc/93/2d/dc932d9a-5934-0c77-3592-b99b5ce024d1/mzaf_5188104253777217618.plus.aac.p.m4a"
+  },
+  {
+    "title": "Dreams",
+    "artist": "Fleetwood Mac",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/d2/48/f4/d248f4ae-a7e4-a48e-1588-6617de3e8d76/mzi.izeorbmm.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b6/5a/4b/b65a4b6f-54dd-ee99-0b36-98e27d5b5dd8/mzaf_13813391014293209258.plus.aac.p.m4a"
+  },
+  {
+    "title": "Rhiannon",
+    "artist": "Fleetwood Mac",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/82/3a/d1/823ad171-70ec-63af-48e0-8d0eae935999/075992724128.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/10/8f/8c/108f8cf8-a414-53a6-94fc-0f6187f4d6b8/mzaf_9354339013232719807.plus.aac.p.m4a"
+  },
+  {
+    "title": "Heart of Glass",
+    "artist": "Blondie",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/2f/0b/25/2f0b252d-838e-4f19-3c08-91e49b269564/15UMGIM18445.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/46/46/d8/4646d8fd-86d7-fbaa-c1e2-8e41fbe92618/mzaf_4475341847035934850.plus.aac.p.m4a"
+  },
+  {
+    "title": "Adélaïde",
+    "artist": "Requin Chagrin",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/bd/26/04/bd260422-f0d3-c348-7819-c6a2dc8d49bc/886446820996.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/e6/82/ee/e682ee3a-96c3-65fa-866f-42768a1c711d/mzaf_5115383867102308787.plus.aac.p.m4a"
+  },
+  {
+    "title": "Mourir sur scène",
+    "artist": "Dalida",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/67/3a/22/673a222d-26e5-62a8-0aed-56c1fb198bc1/06UMGIM28881.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6c/0a/b1/6c0ab116-3a0e-1eea-f228-ff13325d459a/mzaf_7297912845755066927.plus.aac.p.m4a"
+  },
+  {
+    "title": "Meet Me in the City",
+    "artist": "Lord Huron",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/7f/18/82/7f188215-c2bf-2662-b2db-5e66545a94b3/21UMGIM06680.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/87/d3/bc/87d3bc53-f046-8350-48e3-9b9e036d8fa2/mzaf_9220087040626182534.plus.aac.p.m4a"
+  },
+  {
+    "title": "California Dreamin' (Single)",
+    "artist": "The Mamas & The Papas",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/19/39/88/193988e9-02c3-b879-5881-2d31c9774bbf/06UMGIM04100.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/21/30/9a/21309af6-0458-39c9-f420-22bb0f0ac11b/mzaf_5048935370131739463.plus.aac.p.m4a"
+  },
+  {
+    "title": "Mi Lugar Favorito",
+    "artist": "Natalia Lafourcade",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/63/82/b0/6382b01d-f1ba-842f-cd93-84a4155c7219/mzm.righpiat.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5e/bf/86/5ebf86b4-e750-5756-5f5a-ff0a9fd9864f/mzaf_1325500606702869842.plus.aac.p.m4a"
+  },
+  {
+    "title": "Sedona",
+    "artist": "Houndmouth",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/6d/b9/fb/6db9fb9b-6570-e752-8afd-a0a57f8222cf/cover.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3c/fd/7a/3cfd7a2d-690d-ef4a-8875-b135f06fbd9c/mzaf_8193914045902785988.plus.aac.p.m4a"
+  },
+  {
+    "title": "Dreams (Remastered 2026)",
+    "artist": "The Cranberries",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/5c/cb/18/5ccb18f7-ab44-3478-cf33-7953837907d2/18UMGIM43740.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/77/66/37/77663729-e773-ec0f-8a19-b026bcdc27c8/mzaf_2992994050246771751.plus.aac.p.m4a"
+  },
+  {
+    "title": "If It Wasn't for the Nights",
+    "artist": "ABBA",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/9d/47/d2/9d47d24b-c35d-5db2-0fe7-3a07670adc44/14UMGIM07612.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ad/c5/60/adc560b0-a6f3-d4ed-1090-70732820accb/mzaf_10216091576755757290.plus.aac.p.m4a"
+  },
+  {
+    "title": "Valerie (feat. Amy Winehouse)",
+    "artist": "Mark Ronson featuring Amy Winehouse",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/9b/c3/36/9bc3369b-250a-5efb-af02-eb29b5a17d0c/mzi.hcitlgrl.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d3/20/da/d320dacd-80b6-4cac-debc-27fe38d0e459/mzaf_15935523575833611990.plus.aac.p.m4a"
+  },
+  {
+    "title": "Back to Black (Live)",
+    "artist": "Amy Winehouse",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/5e/c7/70/5ec7700c-e3d8-7ef3-118b-f0d3af87e650/00602517458383.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/cc/3f/d9/cc3fd97c-ded7-f170-4954-4b6d08d9500b/mzaf_9247842202743464803.plus.aac.p.m4a"
+  },
+  {
+    "title": "You're So Vain",
+    "artist": "Carly Simon",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/c1/f4/71/c1f471c9-1000-cc5c-71b9-394208a30122/mzm.gzpqrqro.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/59/ed/3c/59ed3c73-a1bf-42b9-f522-005a5967dad4/mzaf_16168047215121566257.plus.aac.p.m4a"
+  },
+  {
+    "title": "Cigarette Daydreams",
+    "artist": "Cage the Elephant",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/02/d2/e2/02d2e290-82c9-bcf4-73fa-4cd06f65f4b9/886444143073.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/06/02/88/060288d9-8d59-f2de-b03e-dd3ec84ae23a/mzaf_16545072701979127359.plus.aac.p.m4a"
+  },
+  {
+    "title": "Killing Me Softly With His Song",
+    "artist": "Roberta Flack",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music/e4/71/97/mzi.mgwzviyu.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9b/eb/00/9beb00a2-fe8a-808d-951e-b0ae09dc2bee/mzaf_15554659559486311039.plus.aac.p.m4a"
+  },
+  {
+    "title": "Somebody Else (The 1975 Lo-Fi Version) [Cover]",
+    "artist": "Igor Custodio",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/8c/a3/1c/8ca31c09-2b11-3e23-21cb-cc17fe932389/0.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview122/v4/c6/fa/5f/c6fa5f8c-394a-545a-8cb3-4ccde1f37b32/mzaf_11527118907094322609.plus.aac.p.m4a"
+  },
+  {
+    "title": "Die For You",
+    "artist": "The Weeknd",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/e2/61/f8/e261f8c1-73db-9a7a-c89e-1068f19970e0/16UMGIM67863.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/50/50/1a/50501a86-bd74-e90d-8a56-68c9b5e6e7d6/mzaf_4588197682084244913.plus.aac.p.m4a"
+  },
+  {
+    "title": "Save Your Tears (Remix)",
+    "artist": "The Weeknd & Ariana Grande",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/bb/35/39/bb353980-b0c7-eac5-9509-267feb48d1b3/21UMGIM33221.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f9/df/e7/f9dfe78a-be4e-8e94-3043-9b5b3b15d7e0/mzaf_631836417436183085.plus.aac.p.m4a"
+  },
+  {
+    "title": "Losing My Religion",
+    "artist": "R.E.M.",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/d4/9c/f6/d49cf63f-a412-5737-9392-1576c297b475/00888072396272.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/06/ee/70/06ee70ca-c0f6-783c-1935-e0be0f3228d4/mzaf_1437283987200939868.plus.aac.p.m4a"
+  },
+  {
+    "title": "This Love",
+    "artist": "Maroon 5",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/eb/12/fe/eb12fe62-1e28-ebfd-0daa-f9aa66bbb882/12UMGIM15818.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/79/0b/8d/790b8d2f-dae6-9380-87ec-6acd52806e49/mzaf_4263648516794463383.plus.aac.p.m4a"
+  },
+  {
+    "title": "Suavemente",
+    "artist": "Elvis Crespo",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/0a/b6/2f/0ab62f9e-c72b-0968-d11e-24d2b38dd5d8/mzi.lomqptbg.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/26/81/e9/2681e924-ffbe-4c44-6138-e71a6e1f5381/mzaf_12647945363787259301.plus.aac.p.m4a"
+  },
+  {
+    "title": "Every Breath You Take",
+    "artist": "The Police",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/42/b7/db/42b7dbe1-d13f-c600-5b78-daa57c5d0f08/06UMGIM50761.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6c/b4/79/6cb47947-0860-8788-95b1-a2b0a908f342/mzaf_4654925634744235278.plus.aac.p.m4a"
+  },
+  {
+    "title": "Apocalypse",
+    "artist": "Cigarettes After Sex",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b3/5e/0f/b35e0fbe-2370-fc48-0f0c-977525e93bf2/720841214601_Cover.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b1/43/b0/b143b0ee-863a-8f7c-3c56-a67110ef1591/mzaf_10438092015459317290.plus.aac.p.m4a"
+  },
+  {
+    "title": "Iris",
+    "artist": "The Goo Goo Dolls",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/2c/13/18/2c131801-00af-58b1-3cc2-13abf4ad5416/093624919162.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/60/17/35/60173512-3d5c-1d6f-549e-d8ddafa93e07/mzaf_5281658494050788067.plus.aac.p.m4a"
+  },
+  {
+    "title": "I Wanna Be Yours",
+    "artist": "Arctic Monkeys",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/69/9c/b5/699cb5d6-115c-ff73-9d26-e57ea4350d72/887828031795.png/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8b/0c/df/8b0cdfe6-f619-1ab0-366a-73be84c04dec/mzaf_14055369509528206797.plus.aac.p.m4a"
+  },
+  {
+    "title": "Sweater Weather",
+    "artist": "The Neighbourhood",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/28/71/00/287100fb-5c31-0195-5343-e6b3625886d0/886443969834.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8c/37/20/8c372047-2727-8054-9411-0e4867643dd8/mzaf_10169659262182214119.plus.aac.p.m4a"
+  },
+  {
+    "title": "In Luv With U",
+    "artist": "Finn",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/3d/66/b3/3d66b3ba-08a4-1a81-ea2b-d8f6363211be/886448713883.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a7/85/b0/a785b0b9-8394-7b7c-b6ae-e2c3d6c04a8b/mzaf_13242403879925876601.plus.aac.p.m4a"
+  },
+  {
+    "title": "505",
+    "artist": "Arctic Monkeys",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/82/90/14/829014ad-a301-62ab-bee6-f4cca4457411/mzi.hozudery.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d1/0d/ab/d10dabc8-cceb-e718-401f-01516b009460/mzaf_13845311225859403599.plus.aac.p.m4a"
+  },
+  {
+    "title": "Sofia",
+    "artist": "Clairo",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/f2/47/06/f24706bc-a90c-f730-bd8a-586ddde8af3e/829299184631.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ab/07/c3/ab07c302-c230-3ea4-1b42-5106ac1fa63e/mzaf_10931443449617694693.plus.aac.p.m4a"
+  },
+  {
+    "title": "Do I Wanna Know?",
+    "artist": "Arctic Monkeys",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/69/9c/b5/699cb5d6-115c-ff73-9d26-e57ea4350d72/887828031795.png/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/71/cb/ba/71cbbaa1-016b-0e73-dfc2-9f4ede9ddfc0/mzaf_16266777024198047150.plus.aac.p.m4a"
+  },
+  {
+    "title": "Chamber Of Reflection",
+    "artist": "Mac DeMarco",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e0/04/eb/e004eb2b-754f-4a76-9ecc-87d4eea2a327/cover.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6e/8b/6b/6e8b6b9d-0881-6810-11d9-fa081cf37d81/mzaf_15689875906597339969.plus.aac.p.m4a"
+  },
+  {
+    "title": "Sunsetz",
+    "artist": "Cigarettes After Sex",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b3/5e/0f/b35e0fbe-2370-fc48-0f0c-977525e93bf2/720841214601_Cover.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/44/a4/4a/44a44a75-0576-12fa-6002-2f464c091102/mzaf_17923299166743083363.plus.aac.p.m4a"
+  },
+  {
+    "title": "K.",
+    "artist": "Cigarettes After Sex",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b3/5e/0f/b35e0fbe-2370-fc48-0f0c-977525e93bf2/720841214601_Cover.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/91/06/ec/9106ec5f-6dad-d8f8-0745-8e3ad98438bb/mzaf_10776239593810001655.plus.aac.p.m4a"
+  },
+  {
+    "title": "The Night We Met",
+    "artist": "Lord Huron",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/55/41/4a/55414a18-861a-79d1-e575-5bf8cf205dbe/886445056839_Cover.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/64/b4/f3/64b4f3e5-d4f9-ec10-e6af-b6c26bde9b47/mzaf_8621887946764980860.plus.aac.p.m4a"
+  },
+  {
+    "title": "Can't Take My Eyes Off You",
+    "artist": "Frankie Valli",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/a0/b6/98/a0b6983b-3e5b-0a42-3d04-308425815922/s06.tapekocb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7a/2e/17/7a2e1747-7e64-edf2-c29b-2c86c15011b4/mzaf_6591723009430087093.plus.aac.p.m4a"
+  },
+  {
+    "title": "Yellow",
+    "artist": "Coldplay",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/f5/93/8c/f5938c49-964c-31d1-4b33-78b634f71fb7/190295978075.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/66/f3/1a/66f31a76-a6ed-cb4c-f353-23310a7ae9a8/mzaf_10593596652344378873.plus.aac.p.m4a"
+  },
+  {
+    "title": "Drops of Jupiter (Tell Me)",
+    "artist": "Train",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/1c/22/ae/1c22ae8d-a7e7-cfc5-c2c8-ef5b38c9fa03/5099706988823.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/66/ac/9d/66ac9dde-e1b8-0f0e-f62c-d1da58197639/mzaf_3991580136101746704.plus.aac.p.m4a"
+  },
+  {
+    "title": "Kiss Me",
+    "artist": "Sixpence None the Richer",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/0f/6b/92/0f6b92f7-52e1-67e4-6a7b-7196ef793cdc/080688551261.png/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9c/14/fa/9c14fa90-5b98-982a-e2eb-a00e31bde9af/mzaf_16540927855779457207.plus.aac.p.m4a"
+  },
+  {
+    "title": "Sex On Fire",
+    "artist": "Kings of Leon",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Features125/v4/74/25/4c/74254c8b-e03d-44e8-304d-4cde508b8cfb/dj.swemfdrr.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9f/e7/52/9fe75225-7a58-47d3-d570-22ae95bb160d/mzaf_1409968636503833590.plus.aac.p.m4a"
+  },
+  {
+    "title": "Never Let Me Go",
+    "artist": "Florence + the Machine",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/43/d5/9e/43d59e0c-6a9e-7f1a-e41d-badced2f40b4/11UMGIM28690.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/db/cf/b4/dbcfb49a-91b9-c8f7-d3f9-ec172adb3f00/mzaf_11101188450915109652.plus.aac.p.m4a"
+  },
+  {
+    "title": "Only Love Can Hurt Like This",
+    "artist": "Paloma Faith",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d1/71/f9/d171f96c-7e4a-1064-35a0-91dba3dd7589/886444780933.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e1/67/51/e167517f-d31f-ec28-10c2-dea246dde88e/mzaf_16290264548209879114.plus.aac.p.m4a"
+  },
+  {
+    "title": "sex money feelings die (REMIX) [feat. Lil Baby & SNOWSA]",
+    "artist": "Lykke Li",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/49/eb/52/49eb52fc-911b-b14f-2d71-5f080b815abe/886447786291.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b6/ee/68/b6ee6823-4e13-38af-c6fd-39220a2de68e/mzaf_10001241749322401949.plus.aac.p.m4a"
+  },
+  {
+    "title": "San Francisco Street",
+    "artist": "Sun Rai",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/b4/b8/3a/b4b83aec-99be-06c8-f2a0-b0cfa4ffd72e/888174071589.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c2/bf/5f/c2bf5f79-c88b-a9b1-645a-bd2e717d30fa/mzaf_2257640172496708698.plus.aac.p.m4a"
+  },
+  {
+    "title": "i wanna be your girlfriend",
+    "artist": "girl in red",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/71/bb/ff/71bbff5a-696e-ac75-f2fe-8a46579e0b2b/5054960920149.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/be/93/8f/be938f2f-06d6-79f2-cb65-3e09ceb10cd1/mzaf_12172916578968459876.plus.aac.p.m4a"
+  },
+  {
+    "title": "I Couldn't Be More In Love",
+    "artist": "The 1975",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/ea/24/e2/ea24e228-6bf1-625a-11dc-d83d5ee780e6/18UMGIM53788.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fe/98/a3/fe98a35f-8001-3c25-ab52-d1732477debe/mzaf_6618325367715038831.plus.aac.p.m4a"
+  },
+  {
+    "title": "Strawberries & Cigarettes",
+    "artist": "Troye Sivan",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/f6/35/04/f63504f1-2150-48e6-4af5-a6a8de123f7f/19UMGIM15690.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/17/2c/6c/172c6c32-de31-dba8-7211-9a73bc5bdf7b/mzaf_13144726353844981512.plus.aac.p.m4a"
+  },
+  {
+    "title": "We Belong Together",
+    "artist": "Ritchie Valens",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/7b/e3/aa/7be3aa70-5cbe-26ce-b368-363d1cb6ae5e/mzi.gninxwgv.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/29/06/f4/2906f4a4-d5a6-9345-c4a1-3a50c31684f6/mzaf_8022970592213106934.plus.aac.p.m4a"
+  },
+  {
+    "title": "Just the Two of Us (feat. Bill Withers)",
+    "artist": "Grover Washington, Jr.",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/74/bc/84/74bc8404-2438-8dea-8e55-1be0d7d68149/mzi.slifsmno.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1f/0a/05/1f0a0565-f9d5-eaac-cdb1-060f54902c41/mzaf_7236613620062855402.plus.aac.p.m4a"
+  },
+  {
+    "title": "Be My Baby",
+    "artist": "The Ronettes",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/94/45/82/94458262-998b-3a64-5461-b9230a55643e/mzi.xefbhabm.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d5/54/d7/d554d723-0518-a447-603b-a8fd52b70d8d/mzaf_1392428010167942483.plus.aac.p.m4a"
+  },
+  {
+    "title": "Hey Lover",
+    "artist": "The Daughters Of Eve",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/52/e1/c0/52e1c0ae-8989-6f7e-4df2-58534d0c2b97/196006388171.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/10/07/89/1007890d-f0d5-a159-6dc6-55dc44d45e9f/mzaf_17591301257473271979.plus.aac.p.m4a"
+  },
+  {
+    "title": "Uptown Girl",
+    "artist": "Billy Joel",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/f0/7a/54/f07a54ab-3ebc-6813-e515-86200b8138fc/dj.uthntyfe.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7d/55/b4/7d55b418-8300-801e-e79a-53d58d6fd93a/mzaf_4679406918719147915.plus.aac.p.m4a"
+  },
+  {
+    "title": "Broken",
+    "artist": "lovelytheband",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/ae/17/49/ae1749db-712c-0c2a-5d13-a7747417d15e/886447104675.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d6/a8/d2/d6a8d213-ab66-b251-79f5-069ca7e08964/mzaf_8560686950769090380.plus.aac.p.m4a"
+  },
+  {
+    "title": "Baby I'm Yours",
+    "artist": "Arctic Monkeys & The Newell Octet",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Features124/v4/b1/d4/f2/b1d4f209-b2b9-fbc6-e4f9-3b59a9042cc8/dj.lbzktnmh.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/da/b8/8e/dab88eb3-0f42-e71c-f47d-7f09c675110a/mzaf_18159936092530045041.plus.aac.p.m4a"
+  },
+  {
+    "title": "Like the Movies",
+    "artist": "Laufey",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/c0/3d/db/c03ddbaa-65fb-3e94-9c0b-83d0e49ef1b4/5056495307020_1.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a4/31/61/a43161aa-807f-652e-4ead-07d963c8925c/mzaf_7021064899371534412.plus.aac.p.m4a"
+  },
+  {
+    "title": "Me so 'mbriacato [Stilo Alessandro Mannarino] [Karaoke Version]",
+    "artist": "Italian Hitmakers",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music3/v4/cf/12/0b/cf120b4b-e529-a7f4-62b9-fc978c1671ce/Vari_Artisti_Vol_4.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/87/4b/8b/874b8b24-b311-6e07-6f9b-fbb679e993d7/mzaf_13711112494054277045.plus.aac.p.m4a"
+  },
+  {
+    "title": "A Sunday Kind of Love",
+    "artist": "Etta James",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/25/46/17/2546176c-0f7c-b1a0-20b8-5200ebc6c473/16UMGIM27321.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c5/ef/f6/c5eff620-061e-2889-8507-caa008458398/mzaf_3531595952079126164.plus.aac.p.m4a"
+  },
+  {
+    "title": "Wish You Were Here",
+    "artist": "Pink Floyd",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/aa/e0/ab/aae0ab6a-d906-a189-81bf-70b56aa43f7a/886445635843.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ca/73/b0/ca73b075-9f43-5ba2-4a9c-494d2e2b1d6e/mzaf_16835053037302358726.plus.aac.p.m4a"
+  },
+  {
+    "title": "Bennie and the Jets (2014 Remaster)",
+    "artist": "Elton John",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/b3/60/b6/b360b655-4d28-179d-d0d4-4e128ebdf4c9/13UAEIM19273.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/85/53/57/85535725-8298-9c52-1bd6-d8bb3faab981/mzaf_854458321206818533.plus.aac.p.m4a"
+  },
+  {
+    "title": "How Deep Is Your Love",
+    "artist": "Bee Gees",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/b4/00/8f/b4008f7c-72b9-d856-60fa-2ac5cfce2d18/16UMGIM86640.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d0/5d/59/d05d5906-7617-091b-d70a-f5bb41fb8d37/mzaf_11692338234509561722.plus.aac.p.m4a"
+  },
+  {
+    "title": "Lover, You Should've Come Over",
+    "artist": "Jeff Buckley",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/26/d6/e3/26d6e339-a7a9-d61e-1b5f-0852a5515a55/886445517880.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/db/0c/4e/db0c4edc-9daa-e262-55b9-89984c3f6aa6/mzaf_16142695276315265640.plus.aac.p.m4a"
+  },
+  {
+    "title": "Silver Springs",
+    "artist": "Fleetwood Mac",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/2a/eb/dc/2aebdc18-c2c0-0fdd-fb85-07538a925700/603497925766.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/12/ac/1f/12ac1f8a-a3ca-8e49-4d5a-b0e5460938f3/mzaf_6633595999647848631.plus.aac.p.m4a"
+  },
+  {
+    "title": "I Want the One I Can't Have",
+    "artist": "The Smiths",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/74/1f/ff/741fff7e-e99e-757d-e600-e19d9df0d078/745099189563.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/47/71/45/4771455c-e6de-8603-29ce-0b196fb23c59/mzaf_13317995406565175744.plus.aac.p.m4a"
+  },
+  {
+    "title": "I Know It's Over",
+    "artist": "The Smiths",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/1a/e8/70/1ae870c3-b402-096b-c4c4-8022af5a2ed9/745099189662.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/19/bc/48/19bc48e0-ca37-3720-e361-1f52ab4e8056/mzaf_4827638567725072885.plus.aac.p.m4a"
+  },
+  {
+    "title": "About You",
+    "artist": "The 1975",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/1f/c7/98/1fc7988e-0a39-5724-1390-e45246250e24/198704825934_Cover.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d0/8c/64/d08c6440-e727-10ab-589c-e36d5afea47e/mzaf_15879604028025493401.plus.aac.p.m4a"
+  },
+  {
+    "title": "Fade into You",
+    "artist": "Mazzy Star",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/0f/03/ea/0f03ead1-d1eb-27fd-0734-b257b515692f/13UABIM59278.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4c/db/e8/4cdbe88c-b737-617d-0c1c-35ba36445750/mzaf_4038354414747356567.plus.aac.p.m4a"
+  },
+  {
+    "title": "Unfaithful",
+    "artist": "Rihanna",
+    "art": "https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/35/c6/58/35c65858-52cd-94f5-2f8f-fbaa811a49da/16UMGIM58854.rgb.jpg/300x300bb.jpg",
+    "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/3b/02/81/3b0281f9-a1f3-0c20-b50d-ad1dbd0f48b7/mzaf_3444693158619868872.plus.aac.p.m4a"
+  }
+];
+const N = RECORDS.length;
+let current  = 0;
+let animating = false;
+
+/* ---- audio ---- */
+const audio = new Audio();
+audio.preload = 'none';
+const playBtn   = document.getElementById('play');
+const playIcon  = document.getElementById('playIcon');
+const ICON_PLAY  = '<path d="M2 1l9 5-9 5z"/>';
+const ICON_PAUSE = '<path d="M2.5 1h2.5v10H2.5zM7 1h2.5v10H7z"/>';
+
+function paintTrack() {
+  const r = RECORDS[current];
+  document.getElementById('trackTitle').textContent  = r.title;
+  document.getElementById('trackArtist').textContent = r.artist;
+}
+
+function paintPlayState() {
+  const on = !audio.paused;
+  playIcon.innerHTML = on ? ICON_PAUSE : ICON_PLAY;
+  playBtn.setAttribute('aria-label', on ? 'Pause' : 'Play');
+  /* the platters turn only while a preview is actually running */
+  document.querySelector('.music-page').classList.toggle('is-playing', on);
+}
+
+function load(i) {
+  audio.src = RECORDS[i].preview;
+}
+
+function toggle() {
+  if (audio.paused) {
+    if (!audio.src) load(current);
+    audio.play().catch(() => {});      /* browsers block autoplay until a gesture */
+  } else {
+    audio.pause();
+  }
+}
+
+audio.addEventListener('play',  paintPlayState);
+audio.addEventListener('pause', paintPlayState);
+/* a playlist: when the preview runs out, roll on to the next record */
+audio.addEventListener('ended', () => { step(1, true); });
+playBtn.addEventListener('click', toggle);
+
+function offset(idx) {
+  let d = (idx - current + N) % N;
+  if (d > N / 2) d -= N;
+  return d;
+}
+
+function unit() {
+  const W  = document.getElementById('stage').offsetWidth;
+  /* measured off the record itself (offsetWidth ignores the scale transform),
+     because its width is now capped by viewport height as well as width */
+  const el = document.querySelector('.v-item');
+  const w  = el ? el.offsetWidth : Math.min(0.28 * W, 360);
+  return w + Math.min(0.048 * W, 60);
+}
+
+function place(el, off, animate) {
+  const u     = unit();
+  const scale = off === 0 ? 1 : (Math.abs(off) >= 2 ? 0.44 : 0.62);
+  /* hide off±2 entirely so only 3 records are visible at a time */
+  const opa   = Math.abs(off) >= 2 ? 0 : (Math.abs(off) === 1 ? 0.55 : 1);
+
+  el.style.transition = animate
+    ? 'transform 0.52s cubic-bezier(0.65,0,0.35,1), opacity 0.38s ease'
+    : 'none';
+  el.style.transform  = `translate(calc(-50% + ${off * u}px), -50%) scale(${scale})`;
+  el.style.opacity    = opa;
+  el.dataset.center   = off === 0 ? 'true' : 'false';
+  el.style.zIndex     = off === 0 ? 2 : 1;
+}
+
+function step(dir, keepPlaying) {
+  if (animating) return;
+  animating = true;
+
+  /* teleport the item leaving the visible area to the far opposite side */
+  const wrapIdx = ((current - dir * 2) % N + N) % N;
+  const wrapEl  = document.querySelector(`[data-idx="${wrapIdx}"]`);
+  const u       = unit();
+
+  wrapEl.style.transition = 'none';
+  wrapEl.style.transform  = `translate(calc(-50% + ${dir * 2 * u}px), -50%) scale(0.44)`;
+  wrapEl.style.opacity    = '0';
+  wrapEl.getBoundingClientRect(); /* flush */
+
+  current = (current + dir + N) % N;
+  document.querySelectorAll('.v-item').forEach(el => place(el, offset(+el.dataset.idx), true));
+  document.getElementById('count').textContent = `${current + 1} / ${N}`;
+  paintTrack();
+
+  /* keep playing through the change if we were already playing, or if a
+     preview just ended and we are rolling on to the next one */
+  const keepGoing = keepPlaying || !audio.paused;
+  audio.pause();
+  load(current);
+  if (keepGoing) audio.play().catch(() => {});
+  paintPlayState();
+
+  setTimeout(() => { animating = false; }, 560);
+}
+
+(function build() {
+  const stage = document.getElementById('stage');
+  RECORDS.forEach((r, i) => {
+    const el       = document.createElement('div');
+    el.className   = 'v-item';
+    el.dataset.idx = i;
+    el.style.opacity = '0'; /* hide until positioned in rAF */
+    el.innerHTML   = `
+      <div class="vinyl">
+        <div class="vinyl__sheen"></div>
+        <div class="vinyl__glint"></div>
+        <div class="vinyl__label" style="background-image:url('${r.art}')">
+          <div class="vinyl__pin"></div>
+          <div class="vinyl__hole"></div>
+        </div>
+      </div>`;
+    el.addEventListener('click', () => {
+      const off = offset(+el.dataset.idx);
+      if (off !== 0) step(Math.sign(off)); else toggle();
+    });
+    stage.appendChild(el);
+  });
+  document.getElementById('count').textContent = `1 / ${N}`;
+  paintTrack();
+  paintPlayState();
+  /* defer positioning so offsetWidth is valid after layout */
+  requestAnimationFrame(() => {
+    document.querySelectorAll('.v-item').forEach(el => place(el, offset(+el.dataset.idx), false));
+  });
+})();
+
+document.getElementById('prev').addEventListener('click', () => step(-1));
+document.getElementById('next').addEventListener('click', () => step(1));
+
+/* the frame is pinned to the viewport, so a resize has to re-space the
+   records rather than let them drift off their marks */
+let rz;
+window.addEventListener('resize', () => {
+  clearTimeout(rz);
+  rz = setTimeout(() => {
+    document.querySelectorAll('.v-item').forEach(el => place(el, offset(+el.dataset.idx), false));
+  }, 120);
+});
+</script>
+</body>
+</html>

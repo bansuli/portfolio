@@ -39,15 +39,28 @@
   btn.addEventListener('click', () => { pinned = !pinned; set(pinned); });
 })();
 
-// ---- entrance dialog (once per browser session) ----
+// ---- entrance dialog (on a real page load, not on in-site navigation) ----
 (function () {
   const warn = document.getElementById('warn');
-  if (!warn || sessionStorage.getItem('warnSeen')) return;
-  setTimeout(() => { warn.hidden = false; }, 3000);
+  if (!warn) return;
+
+  // Did the browser actually (re)load this page, rather than follow a link?
+  const nav = performance.getEntriesByType('navigation')[0];
+  const reloaded = nav
+    ? nav.type === 'reload'
+    : performance.navigation && performance.navigation.type === 1;
+
+  // Did we arrive from another page on this site (e.g. back from a project)?
+  let fromThisSite = false;
+  try {
+    fromThisSite = !!document.referrer &&
+      new URL(document.referrer).origin === location.origin;
+  } catch (e) { /* malformed referrer: treat as external */ }
+
+  if (!reloaded && fromThisSite) return;   // came back from a project page
+
+  setTimeout(() => { warn.hidden = false; }, 150);
   warn.querySelectorAll('[data-close]').forEach((b) =>
-    b.addEventListener('click', () => {
-      warn.hidden = true;
-      sessionStorage.setItem('warnSeen', '1');
-    })
+    b.addEventListener('click', () => { warn.hidden = true; })
   );
 })();

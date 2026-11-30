@@ -119,28 +119,25 @@ img { display: block; }
    the square she actually fills (75.9% of it), and the canvas hangs out of the
    bottom, behind the board. That way her hair tips sit on the board edge with
    no nudging, and the empty space under her stops making the shelf row taller
-   than it looks. The cell is as wide as her head, so the gaps stay even. */
+   than it looks. Her head is centred in the canvas, so centring the canvas in
+   its column puts her head on the column line with the object below. */
 .obj-doll { position: relative; aspect-ratio: auto; height: calc(var(--s) * 1.3 * 0.759);
   transform: translateY(-3px); /* she hovers just clear of the board edge */ }
 .obj-doll iframe { position: absolute; top: 0; left: 0; width: 100%; height: 131.75%;
   border: 0; background: transparent; pointer-events: none; }
 
-/* top shelf: even gaps between what you actually see. Each cell is as wide as
-   its object looks (the doll's frame is much wider than her), the object
-   overflows it centred, and the cells are spaced evenly. --s is the old square
-   size; the multipliers are each object's visible width. */
+/* top shelf: the objects line up in columns with the shelf below. Both rows are
+   four equal flex cells (.shelf__cell { flex: 1 }) across the same width, and
+   each object is centred in its cell, so every object on the top shelf sits
+   directly above the one under it. The gaps you SEE are therefore uneven, since
+   the objects are not all the same width — that is the trade for the alignment.
+   --s only sets how big the objects are; it no longer sets cell widths. */
 .shelf--1 { --s: min(var(--obj), 16.5vw); }
-.shelf--1 .shelf__items { justify-content: space-evenly; gap: 0; }
-.shelf--1 .shelf__cell { flex: none; }
 .shelf--1 .shelf__cell > * { flex-shrink: 0; }
 .shelf--1 .obj-square { width: var(--s); }
 .shelf--1 .browser { width: calc(var(--s) * 1.3); }
 .shelf--1 .obj-doll { width: calc(var(--s) * 1.3); }
-.shelf--1 .shelf__cell:has(.obj-4) { width: calc(var(--s) * 0.93); }
-.shelf--1 .shelf__cell:has(.browser) { width: calc(var(--s) * 1.3); }
-.shelf--1 .shelf__cell:has(.obj-doll) { width: calc(var(--s) * 0.89); }
 .shelf--1 .obj-button { width: calc(var(--s) * 0.86); }
-.shelf--1 .shelf__cell:has(.obj-button) { width: calc(var(--s) * 0.86); }
 
 /* browser-window mock (Field Notes) */
 .browser { position: relative; width: min(300px, 100%); transform: translateY(8px); }

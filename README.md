@@ -6,8 +6,14 @@ Open `index.html` in a browser and it works.
 ## Files
 
     index.html       Home page — shelves with clickable project objects
-    project-5.html   Maktub (woven / stitched label studies)
-    project-6.html   Furniture & object studies
+    aza.html         aza (botanical body oil)
+    field-notes.html Field Notes
+    yom.html         yom (the browser doll; the app itself lives in /doll)
+    button.html      Button Shoot
+    music.html       Music
+    thought-tiles.html  Thought Tiles
+    maktub.html      Maktub (woven / stitched label studies)
+    furniture.html   Furniture & object studies
     styles.css       All styling for every page
     main.js          Home-page behavior only (typewriter, bio panel, dialog)
     assets/          Every image the site loads
@@ -41,7 +47,8 @@ Useful things to know before you edit:
 - **Colors** live as custom properties at the top of `styles.css`
   (olive `#414a16`, pink panel `#F48FD1`, ink `#111`).
 - **Project pages are deliberately bare:** full-bleed images, a back arrow, and
-  numbered captions. Add a project by copying `project-5.html`.
+  numbered captions. Add a project by copying `maktub.html`, and name the new file after the
+  project rather than numbering it.
 
 ## Deploying
 

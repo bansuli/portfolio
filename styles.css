@@ -54,9 +54,13 @@ img { display: block; }
 
 /* The vertical rhythm gives way before the shelves do, so the whole thing
    still fits a laptop window without scrolling; on a tall screen it opens back
-   up to the full 96px/34px/60px. */
+   up to the full 96px/34px/60px.
+   justify-content centres the pair in whatever height is left under the header.
+   Without it the shelves hang from the top and all the slack piles up
+   underneath, which on a big desktop is most of the screen. */
 .shelves {
-  flex: 1; display: flex; flex-direction: column; gap: clamp(36px,7.5vh,96px);
+  flex: 1; display: flex; flex-direction: column; justify-content: center;
+  gap: clamp(36px,7.5vh,96px);
   padding: clamp(24px,4vh,34px) clamp(18px,6vw,90px) clamp(40px,7vh,60px);
   max-width: 1600px; width: 100%; margin: 0 auto; position: relative;
 }

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ban Suleiman Set</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ----------------------------------------------------------------------
+   A sketch: the home page as a single annotated card, after the Umeko
+   don-set menu. Three devices are borrowed from it:
+     1. the dark tray  — the work sits on an inset dark panel, and the
+        annotations live on the pale paper around it. This is also what
+        finally separates the cream objects (aza, maktub, button) from
+        their background, which no flat page colour could do.
+     2. hand lettering — titles and labels are handwritten; only the small
+        explanatory paragraphs stay in a plain sans, so they stay readable.
+     3. annotation    — nothing is unlabelled. Every object is named, and
+        the margins carry short notes about the whole.
+   Self-contained on purpose: it does not touch styles.css, so the current
+   home page is unaffected.
+   ---------------------------------------------------------------------- */
+:root {
+  --paper:  #EFE7D6;   /* the card */
+  --table:  #DCD2BC;   /* what the card lies on */
+  --tray:   #16150F;   /* the dark panel the work sits on */
+  --ink:    #141414;
+  --faint:  #6E6655;
+  --hand:   'Caveat', cursive;
+  --sans:   'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--table); color: var(--ink); font-family: var(--sans);
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  padding: clamp(12px, 3vw, 40px);
+}
+a { color: inherit; text-decoration: none; }
+img { display: block; }
+
+.card {
+  background: var(--paper);
+  width: 100%; max-width: 1340px;
+  padding: clamp(22px, 2.8vw, 44px) clamp(20px, 3vw, 52px);
+  box-shadow: 0 18px 50px rgba(40,30,10,0.28);
+  display: grid;
+  grid-template-columns: minmax(130px, 0.72fr) minmax(0, 3fr) minmax(150px, 0.95fr);
+  grid-template-areas:
+    "title  tray   notes"
+    "list   tray   notes"
+    "mark   under  notes";
+  gap: clamp(14px, 2vw, 30px);
+  align-items: start;
+}
+
+/* ---- the handwritten title, underlined like the menu's ---- */
+.title { grid-area: title; }
+.title h1 {
+  font-family: var(--hand); font-weight: 600;
+  font-size: clamp(30px, 3.4vw, 52px); line-height: 1; margin: 0 0 4px;
+  letter-spacing: 0.01em;
+}
+.title .rule { height: 2px; background: var(--ink); width: 86%; }
+
+/* ---- left column: what is in the set (her typewriter words) ---- */
+.list { grid-area: list; align-self: center; }
+.list li {
+  font-family: var(--hand); font-size: clamp(17px, 1.35vw, 23px);
+  line-height: 1.5; list-style: none; color: var(--ink);
+}
+.list ul { margin: 0; padding: 0; }
+.list .lede {
+  font-family: var(--hand); font-size: clamp(18px, 1.5vw, 26px);
+  margin: 0 0 6px; color: var(--faint);
+}
+
+/* ---- the tray ---- */
+.tray {
+  grid-area: tray; background: var(--tray);
+  padding: clamp(16px, 1.8vw, 30px) clamp(12px, 1.6vw, 26px) clamp(10px, 1.2vw, 18px);
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: clamp(8px, 1.2vw, 22px) clamp(6px, 1vw, 18px);
+}
+.item { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.item__art {
+  width: 100%; height: clamp(84px, 11vw, 150px);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.item__art img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+.item__art .shot { border: 2px solid #E9E4D6; max-width: 100%; max-height: 100%; }
+/* yom is a square canvas she only fills the top 75.9% of (her hair ends there),
+   so the canvas is sized 1/0.759 of the cell and hung from the top: that puts
+   her whole head in the cell with her hair tips on its bottom edge. */
+.item__art--doll { position: relative; overflow: hidden; }
+.item__art--doll iframe {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  height: 131.75%; aspect-ratio: 1; width: auto;
+  border: 0; background: transparent; pointer-events: none;
+}
+.item__label {
+  font-family: var(--hand); font-size: clamp(14px, 1.08vw, 19px);
+  color: #F2EDE0; line-height: 1.15; text-align: center;
+}
+.item:hover .item__label { text-decoration: underline; text-underline-offset: 3px; }
+.item:hover .item__art { transform: translateY(-3px); }
+.item__art { transition: transform .18s ease; }
+
+/* ---- the note under the tray, like the menu's Akami Zuke line ---- */
+.under { grid-area: under; display: flex; gap: clamp(14px, 2vw, 34px); padding-top: 2px; }
+.under h3 { font-family: var(--hand); font-weight: 600; font-size: clamp(16px,1.3vw,22px); margin: 0 0 1px; }
+.under p { margin: 0; font-size: clamp(10px, 0.78vw, 12px); line-height: 1.45; color: var(--faint); max-width: 30ch; }
+
+/* ---- right column: the notes ---- */
+.notes { grid-area: notes; display: flex; flex-direction: column; gap: clamp(14px, 1.9vw, 30px); }
+.note h3 {
+  font-family: var(--hand); font-weight: 600;
+  font-size: clamp(18px, 1.55vw, 27px); margin: 0 0 3px; line-height: 1.05;
+}
+.note p { margin: 0; font-size: clamp(10px, 0.8vw, 12.5px); line-height: 1.5; color: var(--faint); }
+
+/* ---- the mark, bottom left, like "Umeko." ---- */
+.mark { grid-area: mark; align-self: end; }
+.mark span { font-size: clamp(22px, 2.2vw, 36px); font-weight: 700; letter-spacing: -0.02em; }
+
+@media (max-width: 820px) {
+  .card {
+    grid-template-columns: 1fr;
+    grid-template-areas: "title" "tray" "under" "list" "notes" "mark";
+  }
+  .list { align-self: start; }
+  .notes { flex-direction: row; flex-wrap: wrap; }
+  .note { flex: 1 1 200px; }
+  .under { flex-direction: column; gap: 10px; }
+  .under p, .note p { font-size: 12px; max-width: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <div class="title">
+    <h1>Ban Suleiman Set</h1>
+    <div class="rule"></div>
+  </div>
+
+  <div class="list">
+    <p class="lede">Comes with</p>
+    <ul>
+      <li>Architect</li>
+      <li>Designer</li>
+      <li>Musician</li>
+      <li>Fashion Lover</li>
+      <li>Woman in tech</li>
+    </ul>
+  </div>
+
+  <div class="tray">
+    <a class="item" href="aza.html">
+      <span class="item__art"><img src="assets/slot-obj-4.png" alt="aza body oil"></span>
+      <span class="item__label">aza</span>
+    </a>
+    <a class="item" href="field-notes.html">
+      <span class="item__art"><img class="shot" src="assets/field-notes.png" alt="Field Notes"></span>
+      <span class="item__label">Field Notes</span>
+    </a>
+    <a class="item" href="yom.html">
+      <span class="item__art item__art--doll"><iframe src="/doll?embed" title="yom" loading="lazy" tabindex="-1"></iframe></span>
+      <span class="item__label">yom</span>
+    </a>
+    <a class="item" href="button.html">
+      <span class="item__art"><img src="assets/button-project8.png" alt="Button Shoot"></span>
+      <span class="item__label">Button Shoot</span>
+    </a>
+    <a class="item" href="music.html">
+      <span class="item__art"><img src="assets/speaker-blue.png" alt="Music"></span>
+      <span class="item__label">Music</span>
+    </a>
+    <a class="item" href="thought-tiles.html">
+      <span class="item__art"><img src="assets/tile3%20copy.jpg" alt="Thought Tiles"></span>
+      <span class="item__label">Thought Tiles</span>
+    </a>
+    <a class="item" href="maktub.html">
+      <span class="item__art"><img src="assets/project5-labels-two.png" alt="Maktub"></span>
+      <span class="item__label">Maktub</span>
+    </a>
+    <a class="item" href="furniture.html">
+      <span class="item__art"><img src="assets/chair-project6.png" alt="Furniture &amp; Object Studies"></span>
+      <span class="item__label">Furniture</span>
+    </a>
+  </div>
+
+  <div class="under">
+    <div>
+      <h3>How to read this</h3>
+      <p>Every object on the tray is a thing I made. Tap any of them to open the project it belongs to.</p>
+    </div>
+    <div>
+      <h3>Served since</h3>
+      <p>New York City. Currently building cool things, and open to the next one.</p>
+    </div>
+  </div>
+
+  <div class="notes">
+    <div class="note">
+      <h3>The Cook</h3>
+      <p>Ban Suleiman, 22, in New York City. Trained as an architect, works across design, code, furniture and clothes. Status: building cool things.</p>
+    </div>
+    <div class="note">
+      <h3>Qualities</h3>
+      <p>Observant, imaginative, detail-oriented, a fast learner. Likes solving problems that look impossible at the start.</p>
+    </div>
+    <div class="note">
+      <h3>On the side</h3>
+      <p>Deconstructed fashion, art, creative coding, people watching, learning songs by ear, indie films, writing.</p>
+    </div>
+  </div>
+
+  <div class="mark"><span>Ban.</span></div>
+
+</div>
+
+</body>
+</html>
